@@ -1,0 +1,20 @@
+{
+  "name": "pagefleet-local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Run bounded, retryable browser reads with a local queue monitor",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": "./src/fleet.js",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "demo": "node examples/demo.js",
+    "test:browser": "node --test integration/chromium.test.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1"
+  }
+}

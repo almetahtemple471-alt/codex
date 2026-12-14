@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pagefleet · Queue monitor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101922;color:#f0f7fd;font:16px system-ui}
+main{max-width:920px;margin:8vh auto;padding:24px}header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #354657;padding-bottom:20px}strong{font-size:21px;letter-spacing:-.6px}strong:before{content:"";display:inline-block;width:8px;height:17px;transform:skew(-18deg);background:#69edbe;box-shadow:11px 0 #438c7c;margin-right:22px}
+small,footer{color:#99acbe;font-size:13px}h1{font-size:clamp(28px,6vw,48px);letter-spacing:-1.5px;margin:48px 0 24px}
+#status{color:#69edbe}#slots{display:flex;gap:5px;margin:16px 0 32px}i{height:16px;background:#324455;flex:1;border-radius:3px}
+.busy{background:#69edbe}.idle{background:#84aff7}.retiring{background:#e0ad68}
+#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+article{background:#192633;border:1px solid #2c3b48;padding:20px;border-radius:12px;color:#b6c7d7}
+b{display:block;color:white;font-size:32px;margin-top:12px;font-variant-numeric:tabular-nums}footer{margin-top:28px;flex-wrap:wrap}
+</style>
+<main>
+<header><strong>Pagefleet</strong><span id="status" role="status">Connecting</span></header>
+<h1>Queue monitor</h1>
+<section><span id="usage">Browser slots</span><small>Live capacity</small></section>
+<div id="slots" aria-hidden="true"></div>
+<div id="metrics"></div>
+<footer><span>Local only · Read-only counters</span><time id="stamp"></time></footer>
+</main>
+<script>
+const byId = id => document.getElementById(id)
+const labels = { busy:'Busy', idle:'Idle', retiring:'Retiring', queued:'Queued',
+  completed:'Completed', joined:'Duplicates joined', retries:'Retries', failed:'Failed', disposalErrors:'Close errors' }
+for (const [key,label] of Object.entries(labels)) {
+  const card=document.createElement('article')
+  card.textContent=label
+  const value=document.createElement('b')
+  value.id=key
+  card.append(value)
+  byId('metrics').append(card)
+}
+async function update(){
+  try {
+    const response=await fetch('/stats',{signal:AbortSignal.timeout(3000)})
+    if(!response.ok) throw Error()
+    const s=await response.json()
+    byId('status').textContent=s.stopping?'Draining':'Connected'
+    byId('usage').textContent=s.slots+' / '+s.max+' slots allocated'
+    const bars=Array.from({length:s.max},(_,i)=>{
+      const bar=document.createElement('i')
+      bar.className=i<s.busy?'busy':i<s.busy+s.idle?'idle':i<s.slots?'retiring':''
+      return bar
+    })
+    byId('slots').replaceChildren(...bars)
+    for(const key of Object.keys(labels)) byId(key).textContent=s[key]
+    byId('stamp').textContent='Last update '+new Date().toLocaleTimeString()
+  } catch { byId('status').textContent='Disconnected · Retrying' }
+  setTimeout(update,1000)
+}
+update()
+</script></html>
